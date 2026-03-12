@@ -52,7 +52,7 @@ export default function Charts() {
                     Subject-wise Attendance
                 </h2>
                 <p className="text-xs text-gray-600 mb-4">Attendance percentage per subject. Dashed line at {THRESHOLD}% threshold.</p>
-                <div className="h-64">
+                <div className="h-52 sm:h-64">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={subjectChartData} barSize={36} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
                             <CartesianGrid vertical={false} stroke="#1f2937" />
@@ -110,7 +110,7 @@ export default function Charts() {
                         : 'No data yet — attendance will appear as you track classes'}
                 </p>
                 {weeklyTrend.length > 0 ? (
-                    <div className="h-56">
+                    <div className="h-44 sm:h-56">
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={weeklyTrend} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
                                 <CartesianGrid vertical={false} stroke="#1f2937" />
@@ -157,7 +157,7 @@ export default function Charts() {
             </div>
 
             {/* Per-subject Radial overview */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                 {SUBJECTS.map((sub) => {
                     const pct = subjectStats[sub.id].percentage;
                     const data = [{ value: pct, fill: sub.color }];

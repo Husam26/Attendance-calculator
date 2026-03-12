@@ -99,20 +99,20 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                     { label: 'Overall %', value: `${overallStats.percentage}%`, sub: `${overallStats.attended}/${overallStats.total} classes`, color: overallStats.percentage >= THRESHOLD ? 'text-emerald-400' : 'text-amber-400' },
-                    { label: 'Subjects Safe', value: `${safeCount}/4`, sub: `Above ${THRESHOLD}%`, color: safeCount === 4 ? 'text-emerald-400' : 'text-amber-400' },
-                    { label: 'Classes Attended', value: overallStats.attended, sub: 'Total this year', color: 'text-brand-400' },
-                    { label: 'Classes Total', value: overallStats.total, sub: 'From Jan 1 to today', color: 'text-gray-300' },
+                    { label: 'Safe Subjects', value: `${safeCount}/4`, sub: `Above ${THRESHOLD}%`, color: safeCount === 4 ? 'text-emerald-400' : 'text-amber-400' },
+                    { label: 'Attended', value: overallStats.attended, sub: 'Total this year', color: 'text-brand-400' },
+                    { label: 'Total Classes', value: overallStats.total, sub: 'Jan 1 → today', color: 'text-gray-300' },
                 ].map((card) => (
                     <div key={card.label} className="stat-card">
-                        <p className="text-gray-500 text-xs font-medium uppercase tracking-wide">{card.label}</p>
-                        <p className={`text-2xl font-bold mt-1 ${card.color}`}>{card.value}</p>
-                        <p className="text-gray-500 text-xs mt-1">{card.sub}</p>
+                        <p className="text-gray-500 text-xs font-medium uppercase tracking-wide truncate">{card.label}</p>
+                        <p className={`text-xl sm:text-2xl font-bold mt-1 ${card.color}`}>{card.value}</p>
+                        <p className="text-gray-500 text-xs mt-1 leading-tight">{card.sub}</p>
                     </div>
                 ))}
             </div>
 
             {/* Gauge + Subject bars */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* Gauge */}
                 <div className="glass-card p-6">
                     <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4">Overall Attendance</h2>

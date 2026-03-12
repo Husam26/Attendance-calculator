@@ -11,15 +11,16 @@ const NAV_ITEMS = [
     { id: 'charts', label: 'Analytics', icon: '📈' },
 ];
 
+// ── Sidebar (desktop) ──────────────────────────────────────────────────────
 function Sidebar({ activePage, setActivePage }) {
     const { overallStats, today } = useAttendance();
     const pct = overallStats.percentage;
     const statusColor = pct >= 70 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
 
     return (
-        <aside className="w-64 flex-shrink-0 flex flex-col border-r border-gray-800/60 bg-gray-950/80 backdrop-blur-sm">
+        <aside className="hidden md:flex w-60 lg:w-64 flex-shrink-0 flex-col border-r border-gray-800/60 bg-gray-950/80 backdrop-blur-sm">
             {/* Logo */}
-            <div className="px-6 py-5 border-b border-gray-800/60">
+            <div className="px-5 py-5 border-b border-gray-800/60">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-brand-500/20 border border-brand-500/30 flex items-center justify-center text-brand-400">
                         🎓
@@ -36,10 +37,7 @@ function Sidebar({ activePage, setActivePage }) {
                 <div className="glass-card p-3 glow-brand">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-xs text-gray-500">Overall Attendance</span>
-                        <span
-                            className="text-xs font-bold"
-                            style={{ color: statusColor }}
-                        >
+                        <span className="text-xs font-bold" style={{ color: statusColor }}>
                             {pct >= 70 ? '✓ Safe' : '⚠ Low'}
                         </span>
                     </div>
@@ -48,10 +46,7 @@ function Sidebar({ activePage, setActivePage }) {
                         <span className="text-gray-500 text-xs mb-0.5">{overallStats.attended}/{overallStats.total}</span>
                     </div>
                     <div className="progress-bar mt-2">
-                        <div
-                            className="progress-fill"
-                            style={{ width: `${pct}%`, backgroundColor: statusColor }}
-                        />
+                        <div className="progress-fill" style={{ width: `${pct}%`, backgroundColor: statusColor }} />
                     </div>
                 </div>
             </div>
@@ -73,19 +68,136 @@ function Sidebar({ activePage, setActivePage }) {
 
             {/* Footer */}
             <div className="px-4 py-4 border-t border-gray-800/60">
-                <p className="text-xs text-gray-600 text-center">
-                    {format(today, 'EEE, MMM d yyyy')}
-                </p>
-                <p className="text-xs text-gray-700 text-center mt-0.5">
-                    Tracking from Jan 1, {today.getFullYear()}
-                </p>
+                <p className="text-xs text-gray-600 text-center">{format(today, 'EEE, MMM d yyyy')}</p>
+                <p className="text-xs text-gray-700 text-center mt-0.5">Tracking from Jan 1, {today.getFullYear()}</p>
             </div>
         </aside>
     );
 }
 
+// ── Mobile drawer ──────────────────────────────────────────────────────────
+function MobileDrawer({ open, onClose, activePage, setActivePage }) {
+    const { overallStats } = useAttendance();
+    const pct = overallStats.percentage;
+    const statusColor = pct >= 70 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+
+    const handleNav = (id) => {
+        setActivePage(id);
+        onClose();
+    };
+
+    return (
+        <>
+            {/* Backdrop */}
+            <div
+                className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300 md:hidden ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                onClick={onClose}
+            />
+            {/* Drawer panel */}
+            <div
+                className={`fixed top-0 left-0 h-full w-72 z-50 bg-gray-950 border-r border-gray-800 flex flex-col transition-transform duration-300 md:hidden ${open ? 'translate-x-0' : '-translate-x-full'}`}
+            >
+                {/* Header */}
+                <div className="px-5 py-5 border-b border-gray-800 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-brand-500/20 border border-brand-500/30 flex items-center justify-center">🎓</div>
+                        <div>
+                            <p className="font-bold text-white text-sm">MedAttend</p>
+                            <p className="text-gray-500 text-xs">Attendance Tracker</p>
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="text-gray-500 hover:text-white p-1 rounded-lg transition-colors text-xl leading-none">✕</button>
+                </div>
+
+                {/* Stat */}
+                <div className="px-4 py-4 border-b border-gray-800">
+                    <div className="glass-card p-3">
+                        <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs text-gray-500">Overall Attendance</span>
+                            <span className="text-xs font-bold" style={{ color: statusColor }}>{pct >= 70 ? '✓ Safe' : '⚠ Low'}</span>
+                        </div>
+                        <div className="flex items-end gap-2">
+                            <span className="text-2xl font-bold" style={{ color: statusColor }}>{pct}%</span>
+                            <span className="text-gray-500 text-xs mb-0.5">{overallStats.attended}/{overallStats.total}</span>
+                        </div>
+                        <div className="progress-bar mt-2">
+                            <div className="progress-fill" style={{ width: `${pct}%`, backgroundColor: statusColor }} />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Nav */}
+                <nav className="flex-1 px-3 py-4 space-y-1">
+                    {NAV_ITEMS.map((item) => (
+                        <button
+                            key={item.id}
+                            onClick={() => handleNav(item.id)}
+                            className={`nav-item w-full text-left text-sm ${activePage === item.id ? 'active' : ''}`}
+                        >
+                            <span className="text-base">{item.icon}</span>
+                            <span className="font-medium">{item.label}</span>
+                        </button>
+                    ))}
+                </nav>
+            </div>
+        </>
+    );
+}
+
+// ── Mobile top bar ─────────────────────────────────────────────────────────
+function MobileTopBar({ onMenuOpen, activePage }) {
+    const { overallStats } = useAttendance();
+    const pct = overallStats.percentage;
+    const statusColor = pct >= 70 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+    const currentNav = NAV_ITEMS.find((n) => n.id === activePage);
+
+    return (
+        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-gray-950/95 backdrop-blur-sm border-b border-gray-800/60 sticky top-0 z-30">
+            <button
+                id="hamburger-btn"
+                onClick={onMenuOpen}
+                className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-700 text-gray-400 hover:text-white hover:border-gray-600 transition-all"
+            >
+                ☰
+            </button>
+            <div className="flex items-center gap-2">
+                <span className="text-base">{currentNav?.icon}</span>
+                <span className="font-semibold text-white text-sm">{currentNav?.label}</span>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border" style={{ borderColor: statusColor + '50', backgroundColor: statusColor + '15' }}>
+                <span className="text-xs font-bold" style={{ color: statusColor }}>{pct}%</span>
+            </div>
+        </header>
+    );
+}
+
+// ── Mobile bottom tab bar ──────────────────────────────────────────────────
+function BottomNav({ activePage, setActivePage }) {
+    return (
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-gray-950/95 backdrop-blur-sm border-t border-gray-800/60 flex">
+            {NAV_ITEMS.map((item) => {
+                const isActive = activePage === item.id;
+                return (
+                    <button
+                        key={item.id}
+                        id={`bottom-nav-${item.id}`}
+                        onClick={() => setActivePage(item.id)}
+                        className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-all ${isActive ? 'text-brand-400' : 'text-gray-500 hover:text-gray-300'}`}
+                    >
+                        <span className="text-xl leading-none">{item.icon}</span>
+                        <span className="text-[10px] font-medium">{item.label}</span>
+                        {isActive && <span className="absolute bottom-0 w-8 h-0.5 bg-brand-400 rounded-full" />}
+                    </button>
+                );
+            })}
+        </nav>
+    );
+}
+
+// ── Shell ──────────────────────────────────────────────────────────────────
 function AppShell() {
     const [activePage, setActivePage] = useState('dashboard');
+    const [drawerOpen, setDrawerOpen] = useState(false);
 
     const renderPage = () => {
         switch (activePage) {
@@ -98,15 +210,32 @@ function AppShell() {
 
     return (
         <div className="flex h-screen overflow-hidden bg-gray-950">
-            {/* Sidebar */}
+            {/* Desktop sidebar */}
             <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
-            {/* Main content */}
-            <main className="flex-1 overflow-y-auto">
-                <div className="max-w-5xl mx-auto px-6 py-8">
-                    {renderPage()}
-                </div>
-            </main>
+            {/* Mobile drawer */}
+            <MobileDrawer
+                open={drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                activePage={activePage}
+                setActivePage={setActivePage}
+            />
+
+            {/* Right side: top bar + content */}
+            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+                {/* Mobile top bar */}
+                <MobileTopBar onMenuOpen={() => setDrawerOpen(true)} activePage={activePage} />
+
+                {/* Main scrollable content */}
+                <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+                    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 md:py-8">
+                        {renderPage()}
+                    </div>
+                </main>
+            </div>
+
+            {/* Mobile bottom nav */}
+            <BottomNav activePage={activePage} setActivePage={setActivePage} />
         </div>
     );
 }
