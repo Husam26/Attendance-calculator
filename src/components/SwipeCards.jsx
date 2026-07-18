@@ -38,15 +38,7 @@ export default function SwipeCards() {
     };
 
     if (cards.length === 0) {
-        return (
-            <div className="glass-card p-6 flex flex-col items-center justify-center min-h-[250px] bg-gradient-to-br from-emerald-500/10 to-transparent border-emerald-500/20">
-                <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center text-3xl mb-3 border border-emerald-500/30">
-                    🎉
-                </div>
-                <h3 className="text-emerald-400 font-bold text-lg">All Caught Up!</h3>
-                <p className="text-gray-400 text-sm mt-1 text-center">You've marked all your classes for today.</p>
-            </div>
-        );
+        return null;
     }
 
     return (

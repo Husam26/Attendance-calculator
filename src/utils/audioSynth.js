@@ -85,3 +85,8 @@ export const playSelectDay = () => {
   // Quick clock tick click
   playTone([600], [0.03], 'sine', 0.04);
 };
+
+export const playTimeTravel = () => {
+  // Sci-fi bubble rising sweep
+  playTone([200, 300, 450, 600, 800, 1100], [0.03, 0.03, 0.03, 0.03, 0.03, 0.06], 'sine', 0.06);
+};
