@@ -4,6 +4,8 @@ import { AttendanceProvider, useAttendance } from './context/AttendanceContext';
 import Dashboard from './pages/Dashboard';
 import Calendar from './pages/Calendar';
 import Charts from './pages/Charts';
+import ParticleBackground from './components/ParticleBackground';
+import { playClick, getMuted, setMuted } from './utils/audioSynth';
 
 const NAV_ITEMS = [
     { id: 'dashboard', label: 'Dashboard', icon: '📊' },
@@ -57,7 +59,10 @@ function Sidebar({ activePage, setActivePage }) {
                     <button
                         key={item.id}
                         id={`nav-${item.id}`}
-                        onClick={() => setActivePage(item.id)}
+                        onClick={() => {
+                            setActivePage(item.id);
+                            playClick();
+                        }}
                         className={`nav-item w-full text-left text-sm ${activePage === item.id ? 'active' : ''}`}
                     >
                         <span className="text-base">{item.icon}</span>
@@ -65,6 +70,11 @@ function Sidebar({ activePage, setActivePage }) {
                     </button>
                 ))}
             </nav>
+
+            {/* Mute controller */}
+            <div className="px-4 py-2 border-t border-gray-800/40">
+                <MuteButton />
+            </div>
 
             {/* Footer */}
             <div className="px-4 py-4 border-t border-gray-800/60">
@@ -83,6 +93,7 @@ function MobileDrawer({ open, onClose, activePage, setActivePage }) {
 
     const handleNav = (id) => {
         setActivePage(id);
+        playClick();
         onClose();
     };
 
@@ -139,6 +150,10 @@ function MobileDrawer({ open, onClose, activePage, setActivePage }) {
                         </button>
                     ))}
                 </nav>
+
+                <div className="px-4 py-4 border-t border-gray-800/40">
+                    <MuteButton />
+                </div>
             </div>
         </>
     );
@@ -155,7 +170,10 @@ function MobileTopBar({ onMenuOpen, activePage }) {
         <header className="md:hidden flex items-center justify-between px-4 py-3 bg-gray-950/95 backdrop-blur-sm border-b border-gray-800/60 sticky top-0 z-30">
             <button
                 id="hamburger-btn"
-                onClick={onMenuOpen}
+                onClick={() => {
+                    onMenuOpen();
+                    playClick();
+                }}
                 className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-700 text-gray-400 hover:text-white hover:border-gray-600 transition-all"
             >
                 ☰
@@ -164,8 +182,11 @@ function MobileTopBar({ onMenuOpen, activePage }) {
                 <span className="text-base">{currentNav?.icon}</span>
                 <span className="font-semibold text-white text-sm">{currentNav?.label}</span>
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border" style={{ borderColor: statusColor + '50', backgroundColor: statusColor + '15' }}>
-                <span className="text-xs font-bold" style={{ color: statusColor }}>{pct}%</span>
+            <div className="flex items-center gap-2">
+                <MuteButton />
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border" style={{ borderColor: statusColor + '50', backgroundColor: statusColor + '15' }}>
+                    <span className="text-xs font-bold" style={{ color: statusColor }}>{pct}%</span>
+                </div>
             </div>
         </header>
     );
@@ -181,7 +202,10 @@ function BottomNav({ activePage, setActivePage }) {
                     <button
                         key={item.id}
                         id={`bottom-nav-${item.id}`}
-                        onClick={() => setActivePage(item.id)}
+                        onClick={() => {
+                            setActivePage(item.id);
+                            playClick();
+                        }}
                         className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-all ${isActive ? 'text-brand-400' : 'text-gray-500 hover:text-gray-300'}`}
                     >
                         <span className="text-xl leading-none">{item.icon}</span>
@@ -191,6 +215,30 @@ function BottomNav({ activePage, setActivePage }) {
                 );
             })}
         </nav>
+    );
+}
+
+// ── Mute Button Component ──────────────────────────────────────────────────
+function MuteButton() {
+    const [muted, setMutedState] = useState(getMuted());
+
+    const toggle = () => {
+        const next = !muted;
+        setMutedState(next);
+        setMuted(next);
+        if (!next) {
+            playClick();
+        }
+    };
+
+    return (
+        <button
+            onClick={toggle}
+            className="flex items-center justify-center w-9 h-9 rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white hover:border-slate-700 transition-all active:scale-95"
+            title={muted ? 'Unmute SFX' : 'Mute SFX'}
+        >
+            {muted ? '🔇' : '🔊'}
+        </button>
     );
 }
 
@@ -209,7 +257,10 @@ function AppShell() {
     };
 
     return (
-        <div className="flex h-screen overflow-hidden bg-gray-950">
+        <div className="flex h-screen overflow-hidden bg-slate-950 relative">
+            {/* Interactive Particle canvas behind content */}
+            <ParticleBackground />
+
             {/* Desktop sidebar */}
             <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
@@ -222,7 +273,7 @@ function AppShell() {
             />
 
             {/* Right side: top bar + content */}
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
                 {/* Mobile top bar */}
                 <MobileTopBar onMenuOpen={() => setDrawerOpen(true)} activePage={activePage} />
 
