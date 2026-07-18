@@ -4,44 +4,98 @@ import { SUBJECTS, THRESHOLD } from '../data/subjects';
 import { addDays } from 'date-fns';
 import { getSubjectsForDay, toDateKey } from '../utils/attendanceUtils';
 import { playTimeTravel } from '../utils/audioSynth';
-import SwipeCards from '../components/SwipeCards';
 import LiquidGauge from '../components/LiquidGauge';
 
-// Progress bar for subject
-function SubjectBar({ subject, stats, needed }) {
-    const pct = stats.percentage;
-    const isSafe = pct >= THRESHOLD;
-    const barColor = isSafe ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+// ECG/Heartbeat Line Animation for Medical Vital HUD
+function ECGLine({ percentage }) {
+    const isSafe = percentage >= THRESHOLD;
+    const isCritical = percentage < 50;
+    
+    const color = isSafe ? '#10b981' : isCritical ? '#ef4444' : '#f59e0b';
+    const glow = isSafe 
+        ? 'rgba(16, 185, 129, 0.4)' 
+        : isCritical 
+            ? 'rgba(239, 68, 68, 0.4)' 
+            : 'rgba(245, 158, 11, 0.4)';
+    
+    // Normal sinus rate vs warning vs bradycardia/near-flatline
+    const duration = isSafe ? '2.2s' : isCritical ? '5s' : '1.3s';
+
+    // Different path for critical (almost flatlined) vs standard sinus heartbeat
+    const path = isCritical
+        ? "M 0,25 L 45,25 L 47,22 L 49,28 L 52,25 L 100,25" // Weak beat
+        : "M 0,25 L 35,25 L 40,15 L 43,38 L 47,2 L 50,30 L 54,25 L 100,25"; // Standard sinus QRS wave
 
     return (
-        <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <span className="text-lg">{subject.icon}</span>
-                    <span className="font-medium text-gray-200 text-sm">{subject.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm" style={{ color: barColor }}>{pct}%</span>
-                    {isSafe ? (
-                        <span className="badge-safe">✓ Safe</span>
-                    ) : (
-                        <span className="badge-warning">⚠ Low</span>
-                    )}
-                </div>
-            </div>
-            <div className="progress-bar">
-                <div
-                    className="progress-fill"
-                    style={{ width: `${pct}%`, backgroundColor: barColor }}
+        <div className="w-full h-10 bg-slate-950/80 border border-slate-900 rounded-xl relative overflow-hidden flex items-center px-4">
+            {/* Grid overlay for medical monitor effect */}
+            <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
+                 style={{
+                     backgroundImage: 'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)',
+                     backgroundSize: '10px 10px'
+                 }}
+            />
+            
+            <svg viewBox="0 0 100 50" preserveAspectRatio="none" className="w-full h-full">
+                {/* Background static line */}
+                <path
+                    d={path}
+                    fill="none"
+                    stroke={`${color}15`}
+                    strokeWidth="1.5"
                 />
+                
+                {/* Animated glowing pulse line */}
+                <path
+                    d={path}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="2"
+                    style={{
+                        filter: `drop-shadow(0 0 3px ${glow})`,
+                        strokeDasharray: '30, 70',
+                        animation: `ecg-sweep ${duration} linear infinite`
+                    }}
+                />
+            </svg>
+        </div>
+    );
+}
+
+// Subject Vital Row HUD (Hospital Monitor style)
+function SubjectVitalRow({ subject, stats, needed }) {
+    const pct = stats.percentage;
+    const isSafe = pct >= THRESHOLD;
+    const isCritical = pct < 50;
+    const color = isSafe ? '#10b981' : isCritical ? '#ef4444' : '#f59e0b';
+    const statusLabel = isSafe ? 'STABLE' : isCritical ? 'CRITICAL' : 'ARRHYTHMIA';
+    const badgeClass = isSafe ? 'badge-safe' : isCritical ? 'badge-danger' : 'badge-warning';
+
+    return (
+        <div className="flex flex-col gap-2.5 p-4 rounded-2xl bg-slate-900/30 border border-slate-800/40 relative overflow-hidden transition-all duration-300 hover:border-slate-700/50">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                    <span className="text-xl p-1.5 rounded-xl bg-slate-950/60 border border-slate-850 flex items-center justify-center">{subject.icon}</span>
+                    <div>
+                        <span className="font-extrabold text-slate-200 text-xs tracking-wider uppercase block">{subject.name}</span>
+                        <span className="text-[9px] text-slate-500 font-bold block mt-0.5">{stats.attended}/{stats.total} CLASSES TRACKED</span>
+                    </div>
+                </div>
+                <div className="text-right">
+                    <span className="text-lg font-black block leading-none" style={{ color }}>{pct}%</span>
+                    <span className={`inline-block ${badgeClass} text-[8px] font-extrabold uppercase tracking-widest mt-1.5 px-2 py-0.5`}>{statusLabel}</span>
+                </div>
             </div>
-            <div className="flex justify-between text-xs text-gray-500">
-                <span>{stats.attended}/{stats.total} classes</span>
-                {!isSafe && needed > 0 && (
-                    <span className="text-amber-400">Need {needed} more to reach {THRESHOLD}%</span>
-                )}
-                {isSafe && (
-                    <span className="text-emerald-400">Above threshold ✓</span>
+            
+            {/* Animated Heartbeat Monitor */}
+            <ECGLine percentage={pct} />
+            
+            <div className="flex justify-between items-center text-[9px] text-slate-500 font-bold tracking-wide uppercase">
+                <span>VITAL STATUS: {isSafe ? 'OPTIMAL' : 'RECOVERY REQ'}</span>
+                {!isSafe && needed > 0 ? (
+                    <span className="text-amber-400">Need {needed} consecutive classes</span>
+                ) : (
+                    <span className="text-emerald-500">Safe threshold maintained ✓</span>
                 )}
             </div>
         </div>
@@ -53,14 +107,6 @@ export default function Dashboard() {
 
     const [simDays, setSimDays] = useState(0);
     const [simMode, setSimMode] = useState('attend'); // 'attend' or 'bunk'
-
-    const showSwipeCards = useMemo(() => {
-        const key = toDateKey(today);
-        const subjectsTodayIds = getSubjectsForDay(today);
-        const todayAttendance = attendance[key] || {};
-        const unmarked = subjectsTodayIds.filter(id => todayAttendance[id] === undefined);
-        return unmarked.length > 0;
-    }, [today, attendance]);
 
     // Compute simulated data
     const simulatedData = useMemo(() => {
@@ -141,6 +187,14 @@ export default function Dashboard() {
 
     return (
         <div className="space-y-6 animate-fade-in">
+            {/* ECG stroke animation styles injected locally */}
+            <style>{`
+                @keyframes ecg-sweep {
+                    0% { stroke-dashoffset: 100; }
+                    100% { stroke-dashoffset: 0; }
+                }
+            `}</style>
+
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -156,28 +210,21 @@ export default function Dashboard() {
             </div>
 
             {/* Top cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className={showSwipeCards ? "md:col-span-2" : "md:col-span-3"}>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 h-full">
-                        {[
-                            { label: isSimulating ? 'SIM Overall %' : 'Overall %', value: `${overallStats.percentage}%`, sub: `${overallStats.attended}/${overallStats.total} classes`, color: overallStats.percentage >= THRESHOLD ? 'text-emerald-400' : 'text-amber-400' },
-                            { label: isSimulating ? 'SIM Safe Subjects' : 'Safe Subjects', value: `${safeCount}/4`, sub: `Above ${THRESHOLD}%`, color: safeCount === 4 ? 'text-emerald-400' : 'text-amber-400' },
-                            { label: isSimulating ? 'SIM Attended' : 'Attended', value: overallStats.attended, sub: 'Total classes', color: 'text-brand-400' },
-                            { label: isSimulating ? 'SIM Total Classes' : 'Total Classes', value: overallStats.total, sub: 'Timetable schedule', color: 'text-gray-300' },
-                        ].map((card) => (
-                            <div key={card.label} className={`stat-card flex flex-col justify-center border-transition ${isSimulating ? 'border-purple-500/20 bg-purple-950/5' : ''}`}>
-                                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider truncate">{card.label}</p>
-                                <p className={`text-xl sm:text-2xl font-black mt-1 ${card.color}`}>{card.value}</p>
-                                <p className="text-gray-500 text-xs mt-1 leading-tight">{card.sub}</p>
-                            </div>
-                        ))}
-                    </div>
+            <div className="mb-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                        { label: isSimulating ? 'SIM Overall %' : 'Overall %', value: `${overallStats.percentage}%`, sub: `${overallStats.attended}/${overallStats.total} classes`, color: overallStats.percentage >= THRESHOLD ? 'text-emerald-400' : 'text-amber-400' },
+                        { label: isSimulating ? 'SIM Safe Subjects' : 'Safe Subjects', value: `${safeCount}/4`, sub: `Above ${THRESHOLD}%`, color: safeCount === 4 ? 'text-emerald-400' : 'text-amber-400' },
+                        { label: isSimulating ? 'SIM Attended' : 'Attended', value: overallStats.attended, sub: 'Total classes', color: 'text-brand-400' },
+                        { label: isSimulating ? 'SIM Total Classes' : 'Total Classes', value: overallStats.total, sub: 'Timetable schedule', color: 'text-gray-300' },
+                    ].map((card) => (
+                        <div key={card.label} className={`stat-card flex flex-col justify-center border-transition ${isSimulating ? 'border-purple-500/20 bg-purple-950/5' : ''}`}>
+                            <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider truncate">{card.label}</p>
+                            <p className={`text-xl sm:text-2xl font-black mt-1 ${card.color}`}>{card.value}</p>
+                            <p className="text-gray-500 text-xs mt-1 leading-tight">{card.sub}</p>
+                        </div>
+                    ))}
                 </div>
-                {showSwipeCards && (
-                    <div className="md:col-span-1">
-                        <SwipeCards />
-                    </div>
-                )}
             </div>
 
             {/* Simulation Control HUD */}
@@ -282,12 +329,12 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                {/* Subject bars */}
-                <div className={`glass-card p-6 border-transition ${isSimulating ? 'border-purple-500/20 bg-purple-950/5' : ''}`}>
-                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4">Subject Breakdown</h2>
-                    <div className="space-y-5">
+                {/* Subject Vitals Breakdown */}
+                <div className={`glass-card p-5 border-transition flex flex-col justify-between ${isSimulating ? 'border-purple-500/20 bg-purple-950/5' : ''}`}>
+                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 pl-1">Vitals breakdown</h2>
+                    <div className="space-y-3">
                         {SUBJECTS.map((sub) => (
-                            <SubjectBar
+                            <SubjectVitalRow
                                 key={sub.id}
                                 subject={sub}
                                 stats={subjectStats[sub.id]}
