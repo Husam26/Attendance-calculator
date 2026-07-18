@@ -75,3 +75,13 @@ export const playWarning = () => {
   // Sci-fi alert sound
   playTone([400, 300, 400, 300], [0.15, 0.15, 0.15, 0.2], 'sawtooth', 0.05);
 };
+
+export const playMonthSwipe = () => {
+  // Sweep frequency sound
+  playTone([100, 200, 400, 800], [0.04, 0.04, 0.04, 0.08], 'sine', 0.05);
+};
+
+export const playSelectDay = () => {
+  // Quick clock tick click
+  playTone([600], [0.03], 'sine', 0.04);
+};
